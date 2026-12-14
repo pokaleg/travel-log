@@ -1,0 +1,60 @@
+<script lang="ts" setup>
+import { CENTER_USA } from "~/lib/constants";
+import { InsertLocation } from "~/lib/db/schema";
+import { LOCATION_STATUS_LABELS, LOCATION_STATUSES } from "~/lib/location-status";
+
+const props = defineProps<{
+  initialValues?: InsertLocation;
+  onSubmit: (location: InsertLocation) => Promise<any>;
+  onSubmitComplete: () => void;
+  submitLabel: string;
+  submitIcon: string;
+  zoom?: number;
+}>();
+
+const statusOptions = LOCATION_STATUSES.map(status => ({
+  value: status,
+  label: status === "wishlist" ? "Wishlist (want to visit)" : LOCATION_STATUS_LABELS[status],
+}));
+</script>
+
+<template>
+  <LocationBaseForm
+    v-slot="{ errors, loading }"
+    :zoom="props.zoom || 6"
+    :schema="InsertLocation"
+    :initial-values="props.initialValues || {
+      name: '',
+      description: '',
+      status: 'visited',
+      long: (CENTER_USA as [number, number])[0],
+      lat: (CENTER_USA as [number, number])[1],
+    }"
+    :on-submit
+    :on-submit-complete
+    :submit-label
+    :submit-icon
+  >
+    <AppFormField
+      name="name"
+      label="Name"
+      :error="errors.name"
+      :disabled="loading"
+    />
+    <AppFormField
+      name="description"
+      label="Description"
+      type="textarea"
+      :error="errors.description"
+      :disabled="loading"
+    />
+    <AppFormField
+      name="status"
+      label="Status"
+      type="select"
+      :options="statusOptions"
+      :error="errors.status"
+      :disabled="loading"
+    />
+  </LocationBaseForm>
+</template>
