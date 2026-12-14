@@ -1,0 +1,76 @@
+{
+  "name": "nuxt-app",
+  "type": "module",
+  "private": true,
+  "packageManager": "pnpm@10.5.2",
+  "license": "MIT",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "concurrently \"pnpm run dev:db\" \"nuxt dev\"",
+    "dev:db": "turso dev --db-file local.db",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "nuxi typecheck",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.787.0",
+    "@aws-sdk/s3-presigned-post": "^3.787.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@indoorequal/vue-maplibre-gl": "^8.3.0",
+    "@libsql/client": "^0.15.0",
+    "@nuxt/eslint": "1.5.0",
+    "@nuxt/icon": "1.15.0",
+    "@nuxtjs/color-mode": "3.5.2",
+    "@pinia/nuxt": "0.11.1",
+    "@sentry/nuxt": "^9",
+    "@tailwindcss/vite": "^4.0.14",
+    "@vee-validate/nuxt": "^4.15.0",
+    "@vee-validate/zod": "^4.15.0",
+    "better-auth": "^1.2.4",
+    "concurrently": "^9.1.2",
+    "drizzle-orm": "^0.40.1",
+    "drizzle-zod": "^0.7.0",
+    "eslint": "^9.0.0",
+    "import-in-the-middle": "^1.13.1",
+    "maplibre-gl": "^5.3.0",
+    "nanoid": "^5.1.5",
+    "nuxt": "^3.16.0",
+    "nuxt-csurf": "1.6.5",
+    "nuxt-easy-lightbox": "1.0.2",
+    "nuxt-maplibre": "^1.1.1",
+    "pinia": "^3.0.1",
+    "slug": "^11.0.0",
+    "tailwindcss": "^4.0.14",
+    "vee-validate": "^4.15.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "^4.10.1",
+    "@iconify-json/tabler": "^1.2.17",
+    "@types/slug": "^5.0.9",
+    "daisyui": "^5.0.6",
+    "drizzle-kit": "^0.30.5",
+    "eslint-plugin-format": "^1.0.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.2",
+    "vue-tsc": "^3.0.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "@vercel/nft": "^0.27.4"
+    },
+    "onlyBuiltDependencies": [
+      "@sentry/cli",
+      "vue-demi"
+    ]
+  },
+  "lint-staged": {
+    "*": "pnpm lint"
+  }
+}
