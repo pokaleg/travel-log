@@ -1,0 +1,20 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        # Use the pnpm version the project is locked to (newer majors ignore package.json "pnpm" settings).
+        - npm install -g pnpm@10.5.2
+        # NODE_ENV=production (set for the app) would make pnpm skip devDependencies the build needs.
+        - NODE_ENV=development pnpm install --frozen-lockfile
+    build:
+      commands:
+        - NITRO_PRESET=aws_amplify pnpm build
+        - node scripts/amplify-postbuild.mjs
+  artifacts:
+    baseDirectory: .amplify-hosting
+    files:
+      - "**/*"
+  cache:
+    paths:
+      - node_modules/**/*

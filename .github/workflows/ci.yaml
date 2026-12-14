@@ -1,0 +1,87 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# Cancel an in-progress run when a newer commit is pushed to the same branch / PR.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Lint, typecheck and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # lib/env.ts requires these to exist at build time. The build never connects to the
+    # database or S3, so placeholders are enough and no repository secrets are needed.
+    env:
+      NODE_ENV: development
+      TURSO_DATABASE_URL: libsql://ci-placeholder.invalid
+      TURSO_AUTH_TOKEN: ci-placeholder
+      BETTER_AUTH_SECRET: ci-placeholder-secret-value
+      BETTER_AUTH_URL: http://localhost:3000
+      AUTH_GITHUB_CLIENT_ID: ci-placeholder
+      AUTH_GITHUB_CLIENT_SECRET: ci-placeholder
+      S3_ENDPOINT: https://s3.us-east-1.amazonaws.com
+      S3_ACCESS_KEY: ci-placeholder
+      S3_ACCESS_SECRET: ci-placeholder
+      S3_REGION: us-east-1
+      S3_BUCKET: ci-placeholder
+      S3_BUCKET_URL: https://ci-placeholder.s3.us-east-1.amazonaws.com
+    steps:
+      - uses: actions/checkout@v4
+
+      # Uses the version from "packageManager" in package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # Same target as the Amplify deployment, so build problems show up here first.
+      - name: Build
+        run: pnpm build
+        env:
+          NITRO_PRESET: aws_amplify
+
+  deploy:
+    name: Deploy to Amplify
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      # Optional. Amplify auto-deploys main on every push by default. To deploy only after
+      # CI passes: turn off auto-build for main in Amplify, create an incoming webhook
+      # (Amplify > Hosting > Build settings > Incoming webhooks), and save its URL as the
+      # repository secret AMPLIFY_WEBHOOK_URL. Until then this step does nothing.
+      - name: Trigger Amplify build
+        env:
+          AMPLIFY_WEBHOOK_URL: ${{ secrets.AMPLIFY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$AMPLIFY_WEBHOOK_URL" ]; then
+            echo "AMPLIFY_WEBHOOK_URL is not set; Amplify's own auto-build handles deployment."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST -H "Content-Type: application/json" -d "{}" "$AMPLIFY_WEBHOOK_URL"
+          echo "Amplify build triggered."
