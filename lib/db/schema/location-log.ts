@@ -17,6 +17,7 @@ export const locationLog = sqliteTable("locationLog", {
   startedAt: int().notNull(),
   endedAt: int().notNull(),
   rating: int(),
+  isFavorite: int({ mode: "boolean" }).notNull().default(false),
   lat: real().notNull(),
   long: real().notNull(),
   locationId: int().notNull().references(() => location.id, { onDelete: "cascade" }),
@@ -43,6 +44,7 @@ export const InsertLocationLog = createInsertSchema(locationLog, {
   rating: RatingSchema,
 }).omit({
   id: true,
+  isFavorite: true,
   userId: true,
   locationId: true,
   createdAt: true,

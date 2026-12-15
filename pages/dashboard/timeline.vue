@@ -12,10 +12,26 @@ const { data: logs, status, error } = useFetch("/api/timeline", {
   lazy: true,
 });
 
-const entries = computed(() => (logs.value ?? []).map(log => ({
-  log,
-  point: createMapPointFromLocationLog(log, log.location.slug) as MapPoint,
-})));
+type TimelineFilter = "all" | "favorites";
+
+const filter = ref<TimelineFilter>("all");
+const filterTabs: { value: TimelineFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "favorites", label: "Favorites" },
+];
+
+const favoriteCount = computed(() => (logs.value ?? []).filter(log => log.isFavorite).length);
+
+function countFor(value: TimelineFilter) {
+  return value === "favorites" ? favoriteCount.value : logs.value?.length ?? 0;
+}
+
+const entries = computed(() => (logs.value ?? [])
+  .filter(log => filter.value === "all" || log.isFavorite)
+  .map(log => ({
+    log,
+    point: createMapPointFromLocationLog(log, log.location.slug) as MapPoint,
+  })));
 
 const years = computed(() => {
   const groups = new Map<number, typeof entries.value>();
@@ -37,12 +53,40 @@ watchEffect(() => {
 <template>
   <div class="page-content-top pt-0">
     <div class="sticky top-0 z-20 bg-base-100 pt-5 pb-3">
-      <h2 class="page-title">
-        Timeline
-      </h2>
-      <p class="page-subtitle">
-        {{ entries.length ? `${entries.length} ${entries.length === 1 ? "trip" : "trips"}, newest first` : "Every trip, in order" }}
-      </p>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="page-title">
+            Timeline
+          </h2>
+          <p class="page-subtitle">
+            {{ entries.length ? `${entries.length} ${filter === "favorites" ? "favorite " : ""}${entries.length === 1 ? "trip" : "trips"}, newest first` : "Every trip, in order" }}
+          </p>
+        </div>
+        <div
+          v-if="logs?.length"
+          role="tablist"
+          class="tabs tabs-box tabs-sm bg-base-200"
+        >
+          <button
+            v-for="tab in filterTabs"
+            :key="tab.value"
+            role="tab"
+            class="tab gap-1.5"
+            :class="{ 'tab-active': filter === tab.value }"
+            :aria-selected="filter === tab.value"
+            @click="filter = tab.value"
+          >
+            <Icon
+              v-if="tab.value === 'favorites'"
+              name="tabler:heart-filled"
+              size="14"
+              class="text-error"
+            />
+            {{ tab.label }}
+            <span class="text-xs opacity-60">{{ countFor(tab.value) }}</span>
+          </button>
+        </div>
+      </div>
     </div>
     <div v-if="status === 'pending'" class="flex flex-col gap-3">
       <div
@@ -53,6 +97,16 @@ watchEffect(() => {
     </div>
     <div v-else-if="error" class="alert alert-error">
       {{ error.statusMessage || "Unable to load your timeline." }}
+    </div>
+    <div v-else-if="logs?.length && !entries.length" class="text-center py-6">
+      <Icon
+        name="tabler:heart"
+        size="36"
+        class="muted"
+      />
+      <p class="muted mt-2">
+        No favorite trips yet. Open a trip and tap the heart to add it here.
+      </p>
     </div>
     <div v-else-if="!entries.length" class="flex flex-col gap-2">
       <p class="text-sm italic">
@@ -94,8 +148,15 @@ watchEffect(() => {
                     {{ formatDate(log.startedAt) }}
                   </span>
                 </p>
-                <h4 class="font-semibold">
+                <h4 class="font-semibold flex items-center gap-1.5">
                   {{ log.name }}
+                  <Icon
+                    v-if="log.isFavorite"
+                    name="tabler:heart-filled"
+                    size="16"
+                    class="text-error shrink-0"
+                    aria-label="Favorite"
+                  />
                 </h4>
                 <p class="text-sm muted flex items-center gap-1">
                   <Icon

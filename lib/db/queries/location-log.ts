@@ -57,6 +57,25 @@ export async function updateLocationLog(
   return updated;
 }
 
+export async function setLocationLogFavorite(
+  locationLogId: number,
+  locationId: number,
+  isFavorite: boolean,
+  userId: number,
+) {
+  const [updated] = await db.update(locationLog).set({
+    isFavorite,
+  }).where(
+    and(
+      eq(locationLog.id, locationLogId),
+      eq(locationLog.locationId, locationId),
+      eq(locationLog.userId, userId),
+    ),
+  ).returning();
+
+  return updated;
+}
+
 export async function deleteLocationLog(
   locationLogId: number,
   userId: number,

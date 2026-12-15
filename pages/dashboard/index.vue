@@ -83,6 +83,7 @@ onMounted(() => {
         v-for="location in visibleLocations"
         :key="location.id"
         :map-point="createMapPointFromLocation(location)"
+        :trip-count="location.tripCount"
       />
     </div>
     <div v-else-if="locations?.length" class="mt-6 text-center py-6">
