@@ -2,6 +2,7 @@
 import type { FetchError } from "ofetch";
 
 const route = useRoute();
+const { $csrfFetch } = useNuxtApp();
 const locationStore = useLocationStore();
 const {
   currentLocationLog: locationLog,
@@ -12,9 +13,11 @@ const {
 const isOpen = ref(false);
 const deleteError = ref("");
 const isDeleting = ref(false);
+const isTogglingFavorite = ref(false);
+const favoriteError = ref("");
 
 const loading = computed(() => isDeleting.value || status.value === "pending");
-const errorMessage = computed(() => deleteError.value || error.value?.statusMessage);
+const errorMessage = computed(() => deleteError.value || favoriteError.value || error.value?.statusMessage);
 
 async function confirmDelete() {
   try {
@@ -36,6 +39,26 @@ async function confirmDelete() {
     deleteError.value = getFetchErrorMessage(error);
   }
   isDeleting.value = false;
+}
+
+async function toggleFavorite() {
+  if (!locationLog.value || isTogglingFavorite.value) {
+    return;
+  }
+  const isFavorite = !locationLog.value.isFavorite;
+  try {
+    isTogglingFavorite.value = true;
+    favoriteError.value = "";
+    await $csrfFetch(`/api/locations/${route.params.slug}/${route.params.id}/favorite`, {
+      method: "PUT",
+      body: { isFavorite },
+    });
+    locationLog.value.isFavorite = isFavorite;
+  }
+  catch (e) {
+    favoriteError.value = getFetchErrorMessage(e as FetchError);
+  }
+  isTogglingFavorite.value = false;
 }
 
 function openDialog() {
@@ -89,6 +112,18 @@ onBeforeRouteUpdate((to) => {
           </p>
         </div>
         <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm btn-square"
+            :class="{ 'text-error': locationLog.isFavorite }"
+            :disabled="isTogglingFavorite"
+            :aria-pressed="locationLog.isFavorite"
+            :aria-label="locationLog.isFavorite ? 'Remove from favorites' : 'Add to favorites'"
+            :title="locationLog.isFavorite ? 'Remove from favorites' : 'Add to favorites'"
+            @click="toggleFavorite"
+          >
+            <Icon :name="locationLog.isFavorite ? 'tabler:heart-filled' : 'tabler:heart'" size="20" />
+          </button>
           <NuxtLink
             :to="{ name: 'dashboard-location-slug-id-images', params: { slug: route.params.slug, id: route.params.id } }"
             class="btn btn-sm"

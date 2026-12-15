@@ -1,0 +1,1 @@
+ALTER TABLE `locationLog` ADD `is_favorite` integer DEFAULT false NOT NULL;
