@@ -59,5 +59,6 @@ export type SelectLocationWithLogs = SelectLocation & {
 };
 export type SelectLocationWithSummary = SelectLocation & {
   averageRating: number | null;
+  tripCount: number;
   coverImageKey: string | null;
 };

@@ -29,6 +29,7 @@ export async function findLocations(userId: number) {
     .select({
       locationId: locationLog.locationId,
       averageRating: sql<number | null>`avg(${locationLog.rating})`.as("average_rating"),
+      tripCount: sql<number>`count(*)`.as("trip_count"),
     })
     .from(locationLog)
     .where(eq(locationLog.userId, userId))
@@ -39,6 +40,7 @@ export async function findLocations(userId: number) {
     .select({
       ...getTableColumns(location),
       averageRating: ratings.averageRating,
+      tripCount: ratings.tripCount,
       coverImageKey: locationLogImage.key,
     })
     .from(location)
@@ -50,6 +52,7 @@ export async function findLocations(userId: number) {
   return rows.map(row => ({
     ...row,
     averageRating: row.averageRating === null ? null : Number(row.averageRating),
+    tripCount: Number(row.tripCount ?? 0),
   }));
 }
 

@@ -3,6 +3,8 @@ import type { MapPoint } from "~/lib/types";
 
 const props = defineProps<{
   mapPoint: MapPoint;
+  // Only passed for location cards; trip cards leave it out.
+  tripCount?: number;
 }>();
 
 const mapStore = useMapStore();
@@ -13,6 +15,15 @@ const coverUrl = computed(() => props.mapPoint.coverImageKey
   : null);
 const isSelected = computed(() => isPointSelected(props.mapPoint, mapStore.selectedPoint));
 const isWishlist = computed(() => props.mapPoint.status === "wishlist");
+const tripCountLabel = computed(() => {
+  if (props.tripCount === undefined) {
+    return null;
+  }
+  if (props.tripCount === 0) {
+    return "No trips yet";
+  }
+  return `${props.tripCount} ${props.tripCount === 1 ? "trip" : "trips"}`;
+});
 </script>
 
 <template>
@@ -68,12 +79,23 @@ const isWishlist = computed(() => props.mapPoint.status === "wishlist");
       >
         {{ mapPoint.description }}
       </p>
-      <AppRatingDisplay
-        class="mt-auto"
+      <div
+        class="mt-auto flex items-center justify-between gap-2"
         :class="{ 'mt-1': coverUrl }"
-        :value="mapPoint.rating ?? mapPoint.averageRating"
-        :show-value="!mapPoint.rating"
-      />
+      >
+        <AppRatingDisplay
+          :value="mapPoint.rating ?? mapPoint.averageRating"
+          :show-value="!mapPoint.rating"
+        />
+        <span
+          v-if="tripCountLabel"
+          class="text-xs flex items-center gap-1 shrink-0"
+          :class="coverUrl ? 'text-white/80' : 'muted'"
+        >
+          <Icon name="tabler:route" size="14" />
+          {{ tripCountLabel }}
+        </span>
+      </div>
     </div>
   </NuxtLink>
 </template>
