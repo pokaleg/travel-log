@@ -23,6 +23,12 @@ const style = computed(() =>
     : "https://tiles.openfreemap.org/styles/liberty");
 const zoom = 3;
 
+// MapLibre moves each marker's element into the map canvas. If Vue reorders the
+// keyed markers (e.g. when the location list is re-sorted), it moves those
+// elements back out and the pins render in the wrong place. Rendering markers in
+// a fixed order means sorting the list never reorders them on the map.
+const markerPoints = computed(() => [...mapStore.mapPoints].sort((a, b) => a.id - b.id));
+
 function updateAddedPoint(location: LngLat) {
   if (mapStore.addedPoint) {
     mapStore.addedPoint.lat = location.lat;
@@ -71,7 +77,7 @@ onMounted(() => {
       </template>
     </MglMarker>
     <MglMarker
-      v-for="point in mapStore.mapPoints"
+      v-for="point in markerPoints"
       :key="point.id"
       :coordinates="[point.long, point.lat]"
     >
