@@ -163,6 +163,7 @@ onBeforeRouteUpdate((to) => {
             <template v-else>
               {{ formatDate(log.startedAt) }}
             </template>
+            · {{ formatTripDays(log.startedAt, log.endedAt) }}
           </span>
         </template>
       </LocationCard>
